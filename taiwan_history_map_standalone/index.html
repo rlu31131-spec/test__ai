@@ -83,20 +83,20 @@
             class="w-full px-3 py-2 text-sm rounded-lg bg-[#fffdf9] border border-[#cbb99c] focus:outline-none focus:ring-2 focus:ring-[#8c3b2b]" />
         </div>
 
-        <div class="pt-2 border-t border-[#dfd3be]">
+        <div id="custom-query-panel" class="pt-2 border-t border-[#dfd3be]">
           <label for="custom-place-input" class="block text-xs font-bold text-[#8c3b2b] tracking-wider mb-1">
-            自由查詢台灣地名（名錄外景點亦可查）
+            Google Maps 自由地名查詢（需設定 Google Maps Key）
           </label>
           <div class="flex gap-2">
-            <input id="custom-place-input" type="text" placeholder="輸入任意地名，如：大稻埕、林家花園、鵝鑾鼻..."
-              class="flex-1 px-3 py-2 text-sm rounded-lg bg-[#fffdf9] border border-[#cbb99c] focus:outline-none focus:ring-2 focus:ring-[#8c3b2b]" />
+            <input id="custom-place-input" type="text" placeholder="未連接 Google Maps 時已停用自由搜尋，請從下方 100+ 名錄篩選"
+              class="flex-1 px-3 py-2 text-sm rounded-lg bg-[#f3ede2] border border-[#cbb99c] text-[#786550] focus:outline-none focus:ring-2 focus:ring-[#8c3b2b]" disabled />
             <button id="btn-custom-query" type="button"
-              class="px-3.5 py-2 text-sm rounded-lg bg-[#8c3b2b] hover:bg-[#732f21] text-[#fdf8ee] font-medium shrink-0 transition">
+              class="px-3.5 py-2 text-sm rounded-lg bg-[#9c8d7c] text-[#fdf8ee] font-medium shrink-0 transition cursor-not-allowed" disabled>
               考據定位
             </button>
           </div>
           <p id="custom-query-status" class="text-[11px] text-[#786550] mt-1">
-            輸入地名後將自動查詢座標並請 AI 撰寫歷史導覽。
+            目前未連接 Google Maps API Key，已停用自由地名搜尋以避免誤抓地標；可直接搜尋或點選收錄名錄。
           </p>
         </div>
       </div>
@@ -486,7 +486,7 @@
 
       listEl.innerHTML = "";
       if (filtered.length === 0) {
-        listEl.innerHTML = `<div class="p-4 text-center text-sm text-[#786550]">名錄中找不到符合「${filterText}」的景點，可試試上方「自由查詢台灣地名」</div>`;
+        listEl.innerHTML = `<div class="p-4 text-center text-sm text-[#786550]">名錄中找不到符合「${filterText}」的景點，若已設定 Google Maps Key 可用上方地名查詢，或清空篩選條件瀏覽全部收錄景點</div>`;
         return;
       }
 
@@ -506,16 +506,43 @@
       });
     }
 
+    function syncCustomQueryState() {
+      const input = document.getElementById("custom-place-input");
+      const btn = document.getElementById("btn-custom-query");
+      const status = document.getElementById("custom-query-status");
+      const enabled = !!getGmapsKey();
+
+      input.disabled = !enabled;
+      btn.disabled = !enabled;
+
+      if (enabled) {
+        input.placeholder = "輸入任意台灣地名，如：大稻埕、林家花園、鵝鑾鼻...";
+        input.className = "flex-1 px-3 py-2 text-sm rounded-lg bg-[#fffdf9] border border-[#cbb99c] text-[#241d16] focus:outline-none focus:ring-2 focus:ring-[#8c3b2b]";
+        btn.className = "px-3.5 py-2 text-sm rounded-lg bg-[#8c3b2b] hover:bg-[#732f21] text-[#fdf8ee] font-medium shrink-0 transition";
+        status.textContent = "已連接 Google Maps API Key，可輸入台灣地名進行定位。";
+      } else {
+        input.value = "";
+        input.placeholder = "未連接 Google Maps 時已停用自由搜尋，請從下方名錄篩選";
+        input.className = "flex-1 px-3 py-2 text-sm rounded-lg bg-[#f3ede2] border border-[#cbb99c] text-[#786550] cursor-not-allowed focus:outline-none";
+        btn.className = "px-3.5 py-2 text-sm rounded-lg bg-[#9c8d7c] text-[#fdf8ee] font-medium shrink-0 transition cursor-not-allowed";
+        status.textContent = "未連接 Google Maps API Key，已停用自由地名搜尋；請直接從收錄名錄搜尋或點選。";
+      }
+    }
+
     async function handleCustomQuery() {
       const input = document.getElementById("custom-place-input");
       const status = document.getElementById("custom-query-status");
+      if (!getGmapsKey()) {
+        syncCustomQueryState();
+        return;
+      }
       const q = input.value.trim();
       if (!q) {
         status.textContent = "請先輸入想查詢的台灣地名或歷史景點。";
         return;
       }
 
-      status.textContent = `正在考據「${q}」的地理座標...`;
+      status.textContent = `正在透過 Google Maps 查詢「${q}」的座標...`;
       try {
         const found = await geocodePlace(q);
         const existingIndex = landmarks.findIndex(x => x.name === found.name && Math.abs(x.lat - found.lat) < 0.002 && Math.abs(x.lng - found.lng) < 0.002);
@@ -557,6 +584,7 @@
       modal.classList.add("hidden");
       modal.classList.remove("flex");
       updateBadge();
+      syncCustomQueryState();
       if (getGmapsKey()) {
         initGoogleMap();
       } else {
@@ -572,6 +600,7 @@
       document.getElementById("gmaps-key-input").value = "";
       document.getElementById("groq-model-input").value = DEFAULT_GROQ_MODEL;
       updateBadge();
+      syncCustomQueryState();
       initLeafletMap();
     };
 
@@ -584,6 +613,7 @@
     // Boot
     (async function boot() {
       updateBadge();
+      syncCustomQueryState();
       try {
         const res = await fetch("./landmarks.json");
         landmarks = await res.json();
