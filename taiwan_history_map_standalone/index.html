@@ -56,12 +56,12 @@
           <h1 class="font-serif-hist text-xl md:text-2xl font-bold tracking-wider">台灣歷史地誌與地圖導覽</h1>
         </div>
         <p class="text-[#d6c7ae] text-xs md:text-sm mt-1 pl-4">
-          靜態地誌名錄 × 自由地名考據 × Groq 即時歷史導覽 × 地圖標註與路線
+          靜態地誌名錄（100+） × OpenStreetMap 地圖標註 × Groq 即時歷史導覽
         </p>
       </div>
       <div class="flex items-center gap-2">
         <span id="mode-badge" class="text-xs px-3 py-1 rounded-full bg-[#9a6b26]/25 text-[#f0d29c] border border-[#c58b32]/50">
-          目前：展示模式（可設定 API Key）
+          目前：展示模式（可設定 Groq Key）
         </span>
         <button id="open-settings" class="bg-[#8c3b2b] hover:bg-[#732f21] text-[#fdf8ee] text-sm px-3.5 py-1.5 rounded-lg transition font-medium border border-[#b55a47]/40">
           印信／API 設定
@@ -72,33 +72,19 @@
 
   <!-- Main Content -->
   <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6">
-    <!-- Left Sidebar: Filter & Custom Place Query -->
+    <!-- Left Sidebar: Filter Only -->
     <aside class="lg:col-span-4 flex flex-col hist-card rounded-xl overflow-hidden max-h-[790px]">
-      <div class="p-4 border-b border-[#e4d8c3] bg-[#f2ead9]/70 space-y-3">
+      <div class="p-4 border-b border-[#e4d8c3] bg-[#f2ead9]/70 space-y-2">
         <div>
           <label for="search-input" class="block text-xs font-bold text-[#6b563e] tracking-wider mb-1">
-            篩選收錄地誌（名錄內景點）
+            篩選收錄地誌（共 <span id="total-count">0</span> 處）
           </label>
           <input id="search-input" type="text" placeholder="輸入景點名稱、縣市或時期（如：安平、日治）..."
             class="w-full px-3 py-2 text-sm rounded-lg bg-[#fffdf9] border border-[#cbb99c] focus:outline-none focus:ring-2 focus:ring-[#8c3b2b]" />
         </div>
-
-        <div id="custom-query-panel" class="pt-2 border-t border-[#dfd3be]">
-          <label for="custom-place-input" class="block text-xs font-bold text-[#8c3b2b] tracking-wider mb-1">
-            Google Maps 自由地名查詢（需設定 Google Maps Key）
-          </label>
-          <div class="flex gap-2">
-            <input id="custom-place-input" type="text" placeholder="未連接 Google Maps 時已停用自由搜尋，請從下方 100+ 名錄篩選"
-              class="flex-1 px-3 py-2 text-sm rounded-lg bg-[#f3ede2] border border-[#cbb99c] text-[#786550] focus:outline-none focus:ring-2 focus:ring-[#8c3b2b]" disabled />
-            <button id="btn-custom-query" type="button"
-              class="px-3.5 py-2 text-sm rounded-lg bg-[#9c8d7c] text-[#fdf8ee] font-medium shrink-0 transition cursor-not-allowed" disabled>
-              考據定位
-            </button>
-          </div>
-          <p id="custom-query-status" class="text-[11px] text-[#786550] mt-1">
-            目前未連接 Google Maps API Key，已停用自由地名搜尋以避免誤抓地標；可直接搜尋或點選收錄名錄。
-          </p>
-        </div>
+        <p class="text-[11px] text-[#786550]">
+          已停用外部自由地名搜尋，僅從已收錄地誌名錄篩選與定位，避免誤抓地點。
+        </p>
       </div>
 
       <div id="landmark-list" class="flex-1 overflow-y-auto divide-y divide-[#ece2d0] p-2 space-y-1">
@@ -113,20 +99,16 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
             <h2 id="active-title" class="font-serif-hist text-lg md:text-xl font-bold text-[#241d16]">
-              請點選左側地誌或輸入自由地名
+              請點選左側收錄地誌
             </h2>
             <p id="active-meta" class="text-xs text-[#665849] mt-0.5">
               地圖將自動定位座標並同步生成歷史導覽故事
             </p>
           </div>
           <div id="action-buttons" class="flex items-center gap-2 hidden">
-            <a id="btn-directions" href="#" target="_blank" rel="noopener"
+            <a id="btn-osm" href="#" target="_blank" rel="noopener"
               class="text-xs bg-[#2f5d46] hover:bg-[#254a38] text-[#f7f4ec] px-3 py-1.5 rounded-lg font-medium transition">
-              Google Maps 路線規劃
-            </a>
-            <a id="btn-streetview" href="#" target="_blank" rel="noopener"
-              class="text-xs bg-[#355872] hover:bg-[#29455a] text-[#f7f4ec] px-3 py-1.5 rounded-lg font-medium transition">
-              街景探索
+              OpenStreetMap 檢視座標
             </a>
           </div>
         </div>
@@ -143,9 +125,9 @@
           <span id="ai-status" class="text-xs text-[#665849]">待命中</span>
         </div>
         <div id="story-content" class="story-box font-serif-hist text-sm md:text-[15px] leading-8 text-[#2c231a] whitespace-pre-line overflow-y-auto max-h-[290px] pr-1">
-點選左側任一收錄景點，或在上方「自由查詢台灣地名」輸入任意台灣地名：
-1. 系統將查詢經緯度並將地圖標記移至該處。
-2. 同步生成歷史脈絡、關鍵故事與文化看點。
+點選左側任一收錄歷史景點：
+1. 系統將把 Leaflet 地圖標記移至該處座標。
+2. 同步呈現地誌簡介與歷史導覽內容。
         </div>
       </div>
     </section>
@@ -155,21 +137,16 @@
   <div id="settings-modal" class="fixed inset-0 bg-[#1e1711]/60 hidden items-center justify-center z-[9999] p-4">
     <div class="hist-card rounded-2xl max-w-md w-full p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-[#e4d8c3] pb-2.5">
-        <h3 class="font-serif-hist text-lg font-bold text-[#241d16]">API 金鑰與模型設定</h3>
+        <h3 class="font-serif-hist text-lg font-bold text-[#241d16]">Groq 金鑰與模型設定</h3>
         <button id="close-settings" class="text-[#665849] hover:text-[#241d16] text-xl leading-none">&times;</button>
       </div>
       <p class="text-xs text-[#665849] leading-relaxed">
-        金鑰僅儲存在您的瀏覽器 <code class="bg-[#efe6d5] px-1 rounded">localStorage</code> 中。未填寫 Groq Key 時使用展示導覽文字；未填寫 Google Maps Key 時使用 Leaflet 地圖與 OpenStreetMap 地名查詢。
+        金鑰僅儲存在您的瀏覽器 <code class="bg-[#efe6d5] px-1 rounded">localStorage</code> 中。地圖固定使用 Leaflet + OpenStreetMap，不呼叫任何 Google API。
       </p>
       <div class="space-y-3">
         <div>
           <label class="block text-xs font-bold text-[#4a3b2c] mb-1">Groq API Key（選填）</label>
           <input id="groq-key-input" type="password" placeholder="gsk_..."
-            class="w-full px-3 py-2 text-sm rounded-lg bg-[#fffdf9] border border-[#cbb99c] focus:outline-none focus:ring-2 focus:ring-[#8c3b2b]" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-[#4a3b2c] mb-1">Google Maps JavaScript API Key（選填）</label>
-          <input id="gmaps-key-input" type="password" placeholder="AIza..."
             class="w-full px-3 py-2 text-sm rounded-lg bg-[#fffdf9] border border-[#cbb99c] focus:outline-none focus:ring-2 focus:ring-[#8c3b2b]" />
         </div>
         <div>
@@ -189,29 +166,20 @@
     const DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b";
     let landmarks = [];
     let currentLandmark = null;
-    let useGoogleMaps = false;
-    let gMap = null;
-    let gMarker = null;
     let lMap = null;
     let lMarker = null;
     let typingTimer = null;
 
     const getGroqKey = () => localStorage.getItem("GROQ_API_KEY") || "";
-    const getGmapsKey = () => localStorage.getItem("GMAPS_API_KEY") || "";
     const getGroqModel = () => localStorage.getItem("GROQ_MODEL") || DEFAULT_GROQ_MODEL;
 
     function updateBadge() {
       const badge = document.getElementById("mode-badge");
-      const hasGroq = !!getGroqKey();
-      const hasGmaps = !!getGmapsKey();
-      if (hasGroq && hasGmaps) {
-        badge.textContent = "目前：Groq + Google Maps 完整模式";
+      if (getGroqKey()) {
+        badge.textContent = "目前：Groq AI + Leaflet 地圖";
         badge.className = "text-xs px-3 py-1 rounded-full bg-emerald-900/40 text-emerald-200 border border-emerald-400/40";
-      } else if (hasGroq) {
-        badge.textContent = "目前：Groq 正式 AI + 展示地圖";
-        badge.className = "text-xs px-3 py-1 rounded-full bg-amber-800/40 text-amber-200 border border-amber-400/40";
       } else {
-        badge.textContent = "目前：展示模式（可設定 API Key）";
+        badge.textContent = "目前：展示模式（可設定 Groq Key）";
         badge.className = "text-xs px-3 py-1 rounded-full bg-[#9a6b26]/25 text-[#f0d29c] border border-[#c58b32]/50";
       }
     }
@@ -228,65 +196,19 @@
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
         attribution: "&copy; OpenStreetMap contributors"
       }).addTo(lMap);
-      useGoogleMaps = false;
       setTimeout(() => {
         if (lMap) lMap.invalidateSize();
         if (currentLandmark) focusOnMap(currentLandmark);
       }, 100);
     }
 
-    function initGoogleMap() {
-      const key = getGmapsKey();
-      if (!key) { initLeafletMap(); return; }
-      if (lMap) {
-        lMap.remove();
-        lMap = null;
-        lMarker = null;
-      }
-      window._initGMapCallback = () => {
-        const container = document.getElementById("map-container");
-        container.innerHTML = "";
-        gMap = new google.maps.Map(container, {
-          center: { lat: 23.6978, lng: 120.9605 },
-          zoom: 7,
-          mapTypeControl: true,
-          streetViewControl: true
-        });
-        useGoogleMaps = true;
-        if (currentLandmark) focusOnMap(currentLandmark);
-      };
-      const oldScript = document.getElementById("gmaps-script");
-      if (oldScript) oldScript.remove();
-      const s = document.createElement("script");
-      s.id = "gmaps-script";
-      s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&callback=_initGMapCallback`;
-      s.async = true;
-      s.onerror = () => {
-        console.warn("Google Maps 載入失敗，改用 Leaflet 展示地圖。");
-        initLeafletMap();
-      };
-      document.head.appendChild(s);
-    }
-
     function focusOnMap(item) {
-      if (useGoogleMaps && gMap) {
-        const pos = { lat: item.lat, lng: item.lng };
-        gMap.setCenter(pos);
-        gMap.setZoom(16);
-        if (gMarker) gMarker.setMap(null);
-        gMarker = new google.maps.Marker({
-          position: pos,
-          map: gMap,
-          title: item.name,
-          animation: google.maps.Animation.DROP
-        });
-      } else if (lMap) {
-        lMap.setView([item.lat, item.lng], 16, { animate: true });
-        if (lMarker) lMap.removeLayer(lMarker);
-        lMarker = L.marker([item.lat, item.lng]).addTo(lMap)
-          .bindPopup(`<b>${item.name}</b><br>${item.city} · ${item.period}`)
-          .openPopup();
-      }
+      if (!lMap) return;
+      lMap.setView([item.lat, item.lng], 16, { animate: true });
+      if (lMarker) lMap.removeLayer(lMarker);
+      lMarker = L.marker([item.lat, item.lng]).addTo(lMap)
+        .bindPopup(`<b>${item.name}</b><br>${item.city} · ${item.period}`)
+        .openPopup();
     }
 
     function typewriterRender(text) {
@@ -300,108 +222,6 @@
         box.scrollTop = box.scrollHeight;
         if (idx >= text.length) clearInterval(typingTimer);
       }, 15);
-    }
-
-    function scoreNominatimCandidate(item, queryText) {
-      const q = queryText.trim().toLowerCase();
-      const name = (item.name || "").toLowerCase();
-      const display = (item.display_name || "").toLowerCase();
-      const category = (item.category || "").toLowerCase();
-      const type = (item.type || "").toLowerCase();
-      let score = Number(item.importance || 0) * 10;
-
-      if (name === q) score += 12;
-      else if (name.includes(q)) score += 6;
-      else if (display.includes(q)) score += 2;
-
-      if (["historic", "tourism", "place", "amenity"].includes(category)) score += 4;
-      if (["attraction", "monument", "castle", "fort", "memorial", "temple", "shrine", "museum", "ruins", "suburb", "neighbourhood", "quarter", "town", "village", "city"].includes(type)) {
-        score += 3;
-      }
-      if (category === "highway" || ["bus_stop", "parking", "convenience", "restaurant", "cafe", "fast_food"].includes(type)) {
-        score -= 6;
-      }
-      return score;
-    }
-
-    function extractTaiwanCity(item) {
-      const addr = item.address || {};
-      const rawCity = addr.city || addr.county || addr.state || "";
-      if (rawCity) {
-        return rawCity.replace("台灣省", "").replace("臺灣省", "").trim();
-      }
-      const match = (item.display_name || "").match(/([\u4e00-\u9fa5]{2,3}[市縣])/);
-      return match ? match[1] : "臺灣";
-    }
-
-    async function geocodePlace(queryText) {
-      const q = queryText.trim();
-      const gKey = getGmapsKey();
-
-      if (useGoogleMaps && gKey && window.google?.maps?.Geocoder) {
-        try {
-          const geocoder = new google.maps.Geocoder();
-          const result = await new Promise((resolve, reject) => {
-            geocoder.geocode({ address: `${q} 台灣`, region: "TW" }, (res, status) => {
-              if (status === "OK" && res && res[0]) resolve(res[0]);
-              else reject(new Error(status));
-            });
-          });
-          const loc = result.geometry.location;
-          const parts = (result.formatted_address || "").split(/[市縣]/);
-          const cityGuess = parts.length > 1 ? `${parts[0].replace(/^台灣/, "")}市/縣` : "臺灣";
-          return {
-            name: q,
-            city: cityGuess,
-            period: "自由考據",
-            year: "歷史地名",
-            lat: Number(loc.lat().toFixed(6)),
-            lng: Number(loc.lng().toFixed(6)),
-            short_desc: `透過 Google 地圖地理編碼查詢之地點：${result.formatted_address || q}`
-          };
-        } catch (_) {
-          // 退回 Nominatim
-        }
-      }
-
-      // 台灣本島與離島大致邊界框（viewbox），降低外國或偏離地點干擾
-      const viewbox = "118.0,21.8,122.2,25.4";
-      const searchQueries = [`${q} 台灣`, q];
-      let candidates = [];
-
-      for (const sq of searchQueries) {
-        const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=6&countrycodes=tw&viewbox=${viewbox}&accept-language=zh-TW&q=${encodeURIComponent(sq)}`;
-        const resp = await fetch(url, { headers: { "Accept": "application/json" } });
-        if (!resp.ok) continue;
-        const list = await resp.json();
-        if (Array.isArray(list) && list.length > 0) {
-          candidates = list;
-          break;
-        }
-      }
-
-      if (!candidates.length) {
-        throw new Error(`找不到「${q}」的地理座標，建議加上縣市名稱（例如：臺南孔廟、新竹湖口老街）。`);
-      }
-
-      candidates.sort((a, b) => scoreNominatimCandidate(b, q) - scoreNominatimCandidate(a, q));
-      const top = candidates[0];
-      const city = extractTaiwanCity(top);
-      const lat = Number(parseFloat(top.lat).toFixed(6));
-      const lng = Number(parseFloat(top.lon).toFixed(6));
-      if (lat < 21.5 || lat > 26.5 || lng < 118.0 || lng > 122.5) {
-        throw new Error(`查到的座標（${lat}, ${lng}）不在臺灣範圍內，請加上縣市名稱重新查詢。`);
-      }
-
-      return {
-        name: q,
-        city,
-        period: "自由考據",
-        year: "歷史地名",
-        lat,
-        lng,
-        short_desc: `地名考據位置：${top.display_name || q}`
-      };
     }
 
     async function fetchGroqStory(item) {
@@ -464,10 +284,8 @@
       document.getElementById("active-title").textContent = item.name;
       document.getElementById("active-meta").textContent = `${item.city} · ${item.period}（${item.year}） · 座標：${item.lat}, ${item.lng}`;
 
-      const btnDir = document.getElementById("btn-directions");
-      const btnSv = document.getElementById("btn-streetview");
-      btnDir.href = `https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lng}`;
-      btnSv.href = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${item.lat},${item.lng}`;
+      const btnOsm = document.getElementById("btn-osm");
+      btnOsm.href = `https://www.openstreetmap.org/?mlat=${item.lat}&mlon=${item.lng}#map=16/${item.lat}/${item.lng}`;
       document.getElementById("action-buttons").classList.remove("hidden");
 
       renderList(document.getElementById("search-input").value);
@@ -486,7 +304,7 @@
 
       listEl.innerHTML = "";
       if (filtered.length === 0) {
-        listEl.innerHTML = `<div class="p-4 text-center text-sm text-[#786550]">名錄中找不到符合「${filterText}」的景點，若已設定 Google Maps Key 可用上方地名查詢，或清空篩選條件瀏覽全部收錄景點</div>`;
+        listEl.innerHTML = `<div class="p-4 text-center text-sm text-[#786550]">名錄中找不到符合「${filterText}」的景點，請清空篩選條件瀏覽全部 ${landmarks.length} 處收錄景點。</div>`;
         return;
       }
 
@@ -506,68 +324,10 @@
       });
     }
 
-    function syncCustomQueryState() {
-      const input = document.getElementById("custom-place-input");
-      const btn = document.getElementById("btn-custom-query");
-      const status = document.getElementById("custom-query-status");
-      const enabled = !!getGmapsKey();
-
-      input.disabled = !enabled;
-      btn.disabled = !enabled;
-
-      if (enabled) {
-        input.placeholder = "輸入任意台灣地名，如：大稻埕、林家花園、鵝鑾鼻...";
-        input.className = "flex-1 px-3 py-2 text-sm rounded-lg bg-[#fffdf9] border border-[#cbb99c] text-[#241d16] focus:outline-none focus:ring-2 focus:ring-[#8c3b2b]";
-        btn.className = "px-3.5 py-2 text-sm rounded-lg bg-[#8c3b2b] hover:bg-[#732f21] text-[#fdf8ee] font-medium shrink-0 transition";
-        status.textContent = "已連接 Google Maps API Key，可輸入台灣地名進行定位。";
-      } else {
-        input.value = "";
-        input.placeholder = "未連接 Google Maps 時已停用自由搜尋，請從下方名錄篩選";
-        input.className = "flex-1 px-3 py-2 text-sm rounded-lg bg-[#f3ede2] border border-[#cbb99c] text-[#786550] cursor-not-allowed focus:outline-none";
-        btn.className = "px-3.5 py-2 text-sm rounded-lg bg-[#9c8d7c] text-[#fdf8ee] font-medium shrink-0 transition cursor-not-allowed";
-        status.textContent = "未連接 Google Maps API Key，已停用自由地名搜尋；請直接從收錄名錄搜尋或點選。";
-      }
-    }
-
-    async function handleCustomQuery() {
-      const input = document.getElementById("custom-place-input");
-      const status = document.getElementById("custom-query-status");
-      if (!getGmapsKey()) {
-        syncCustomQueryState();
-        return;
-      }
-      const q = input.value.trim();
-      if (!q) {
-        status.textContent = "請先輸入想查詢的台灣地名或歷史景點。";
-        return;
-      }
-
-      status.textContent = `正在透過 Google Maps 查詢「${q}」的座標...`;
-      try {
-        const found = await geocodePlace(q);
-        const existingIndex = landmarks.findIndex(x => x.name === found.name && Math.abs(x.lat - found.lat) < 0.002 && Math.abs(x.lng - found.lng) < 0.002);
-        let targetItem;
-        if (existingIndex >= 0) {
-          targetItem = landmarks[existingIndex];
-        } else {
-          targetItem = {
-            id: `custom_${Date.now()}`,
-            ...found
-          };
-          landmarks.unshift(targetItem);
-        }
-        status.textContent = `已定位至 ${targetItem.city}（${targetItem.lat}, ${targetItem.lng}），並已加入本次清單。`;
-        selectLandmark(targetItem);
-      } catch (err) {
-        status.textContent = err.message || "地名查詢失敗。";
-      }
-    }
-
     // Modal handlers
     const modal = document.getElementById("settings-modal");
     document.getElementById("open-settings").onclick = () => {
       document.getElementById("groq-key-input").value = getGroqKey();
-      document.getElementById("gmaps-key-input").value = getGmapsKey();
       document.getElementById("groq-model-input").value = getGroqModel();
       modal.classList.remove("hidden");
       modal.classList.add("flex");
@@ -578,54 +338,35 @@
     };
     document.getElementById("save-settings").onclick = () => {
       localStorage.setItem("GROQ_API_KEY", document.getElementById("groq-key-input").value.trim());
-      localStorage.setItem("GMAPS_API_KEY", document.getElementById("gmaps-key-input").value.trim());
       const modelVal = document.getElementById("groq-model-input").value.trim() || DEFAULT_GROQ_MODEL;
       localStorage.setItem("GROQ_MODEL", modelVal);
       modal.classList.add("hidden");
       modal.classList.remove("flex");
       updateBadge();
-      syncCustomQueryState();
-      if (getGmapsKey()) {
-        initGoogleMap();
-      } else {
-        initLeafletMap();
-      }
       if (currentLandmark) fetchGroqStory(currentLandmark);
     };
     document.getElementById("clear-settings").onclick = () => {
       localStorage.removeItem("GROQ_API_KEY");
-      localStorage.removeItem("GMAPS_API_KEY");
       localStorage.removeItem("GROQ_MODEL");
       document.getElementById("groq-key-input").value = "";
-      document.getElementById("gmaps-key-input").value = "";
       document.getElementById("groq-model-input").value = DEFAULT_GROQ_MODEL;
       updateBadge();
-      syncCustomQueryState();
-      initLeafletMap();
     };
 
     document.getElementById("search-input").addEventListener("input", (e) => renderList(e.target.value));
-    document.getElementById("btn-custom-query").addEventListener("click", handleCustomQuery);
-    document.getElementById("custom-place-input").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") handleCustomQuery();
-    });
 
     // Boot
     (async function boot() {
       updateBadge();
-      syncCustomQueryState();
+      initLeafletMap();
       try {
         const res = await fetch("./landmarks.json");
         landmarks = await res.json();
       } catch (e) {
         console.error("無法載入 landmarks.json", e);
       }
+      document.getElementById("total-count").textContent = String(landmarks.length);
       renderList();
-      if (getGmapsKey()) {
-        initGoogleMap();
-      } else {
-        initLeafletMap();
-      }
     })();
   </script>
 </body>
