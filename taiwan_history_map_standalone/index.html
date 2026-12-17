@@ -3,32 +3,68 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI 驅動之台灣歷史景點地圖探索</title>
+  <title>台灣歷史地誌與地圖導覽</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
-    body { font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; }
-    #map-container { height: 380px; width: 100%; border-radius: 0.75rem; overflow: hidden; }
+    :root {
+      --paper: #f7f2e7;
+      --paper-card: #fcfaf5;
+      --ink: #241d16;
+      --ink-muted: #665849;
+      --terracotta: #8c3b2b;
+      --brass: #9a6b26;
+      --border-warm: #dfd3be;
+    }
+    body {
+      font-family: "Noto Sans TC", system-ui, sans-serif;
+      background-color: var(--paper);
+      background-image: radial-gradient(rgba(154, 107, 38, 0.06) 1px, transparent 0);
+      background-size: 24px 24px;
+      color: var(--ink);
+    }
+    .font-serif-hist {
+      font-family: "Noto Serif TC", Georgia, serif;
+    }
+    .hist-card {
+      background-color: var(--paper-card);
+      border: 1px solid var(--border-warm);
+      box-shadow: 0 6px 20px rgba(58, 41, 22, 0.05);
+    }
+    #map-container {
+      height: 380px;
+      width: 100%;
+      border-radius: 0.65rem;
+      overflow: hidden;
+    }
     .story-box::-webkit-scrollbar { width: 6px; }
-    .story-box::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    .story-box::-webkit-scrollbar-thumb { background: #cbb99c; border-radius: 3px; }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col">
 
   <!-- Header -->
-  <header class="bg-slate-900 text-white shadow-md">
+  <header class="bg-[#2a2119] text-[#f5efe2] border-b-4 border-[#9a6b26] shadow-md">
     <div class="max-w-7xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="text-xl md:text-2xl font-bold tracking-wide">AI 驅動之台灣歷史景點地圖探索</h1>
-        <p class="text-slate-300 text-xs md:text-sm mt-0.5">Groq API 即時歷史導覽 × Google Maps 地理標註與導航（免資料庫靜態 JSON 架構）</p>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-block w-2 h-6 bg-[#c58b32] rounded-sm"></span>
+          <h1 class="font-serif-hist text-xl md:text-2xl font-bold tracking-wider">台灣歷史地誌與地圖導覽</h1>
+        </div>
+        <p class="text-[#d6c7ae] text-xs md:text-sm mt-1 pl-4">
+          靜態地誌名錄 × 自由地名考據 × Groq 即時歷史導覽 × 地圖標註與路線
+        </p>
       </div>
       <div class="flex items-center gap-2">
-        <span id="mode-badge" class="text-xs px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40">
+        <span id="mode-badge" class="text-xs px-3 py-1 rounded-full bg-[#9a6b26]/25 text-[#f0d29c] border border-[#c58b32]/50">
           目前：展示模式（可設定 API Key）
         </span>
-        <button id="open-settings" class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm px-3.5 py-1.5 rounded-lg transition font-medium">
-          API 設定
+        <button id="open-settings" class="bg-[#8c3b2b] hover:bg-[#732f21] text-[#fdf8ee] text-sm px-3.5 py-1.5 rounded-lg transition font-medium border border-[#b55a47]/40">
+          印信／API 設定
         </button>
       </div>
     </div>
@@ -36,14 +72,36 @@
 
   <!-- Main Content -->
   <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6">
-    <!-- Left Sidebar: Search & List -->
-    <aside class="lg:col-span-4 flex flex-col bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden max-h-[760px]">
-      <div class="p-4 border-b border-slate-100 bg-slate-50/70">
-        <label for="search-input" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">搜尋台灣歷史景點</label>
-        <input id="search-input" type="text" placeholder="輸入景點名稱、縣市或時期（如：安平、日治）..."
-          class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+    <!-- Left Sidebar: Filter & Custom Place Query -->
+    <aside class="lg:col-span-4 flex flex-col hist-card rounded-xl overflow-hidden max-h-[790px]">
+      <div class="p-4 border-b border-[#e4d8c3] bg-[#f2ead9]/70 space-y-3">
+        <div>
+          <label for="search-input" class="block text-xs font-bold text-[#6b563e] tracking-wider mb-1">
+            篩選收錄地誌（名錄內景點）
+          </label>
+          <input id="search-input" type="text" placeholder="輸入景點名稱、縣市或時期（如：安平、日治）..."
+            class="w-full px-3 py-2 text-sm rounded-lg bg-[#fffdf9] border border-[#cbb99c] focus:outline-none focus:ring-2 focus:ring-[#8c3b2b]" />
+        </div>
+
+        <div class="pt-2 border-t border-[#dfd3be]">
+          <label for="custom-place-input" class="block text-xs font-bold text-[#8c3b2b] tracking-wider mb-1">
+            自由查詢台灣地名（名錄外景點亦可查）
+          </label>
+          <div class="flex gap-2">
+            <input id="custom-place-input" type="text" placeholder="輸入任意地名，如：大稻埕、林家花園、鵝鑾鼻..."
+              class="flex-1 px-3 py-2 text-sm rounded-lg bg-[#fffdf9] border border-[#cbb99c] focus:outline-none focus:ring-2 focus:ring-[#8c3b2b]" />
+            <button id="btn-custom-query" type="button"
+              class="px-3.5 py-2 text-sm rounded-lg bg-[#8c3b2b] hover:bg-[#732f21] text-[#fdf8ee] font-medium shrink-0 transition">
+              考據定位
+            </button>
+          </div>
+          <p id="custom-query-status" class="text-[11px] text-[#786550] mt-1">
+            輸入地名後將自動查詢座標並請 AI 撰寫歷史導覽。
+          </p>
+        </div>
       </div>
-      <div id="landmark-list" class="flex-1 overflow-y-auto divide-y divide-slate-100 p-2 space-y-1">
+
+      <div id="landmark-list" class="flex-1 overflow-y-auto divide-y divide-[#ece2d0] p-2 space-y-1">
         <!-- Populated by JS -->
       </div>
     </aside>
@@ -51,74 +109,78 @@
     <!-- Right Panel: Map & AI Story -->
     <section class="lg:col-span-8 flex flex-col gap-5">
       <!-- Map Card -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+      <div class="hist-card rounded-xl p-4">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
-            <h2 id="active-title" class="text-lg font-bold text-slate-900">請從左側點選一個歷史景點</h2>
-            <p id="active-meta" class="text-xs text-slate-500">地圖將自動定位並同步呼叫 Groq AI 生成導覽故事</p>
+            <h2 id="active-title" class="font-serif-hist text-lg md:text-xl font-bold text-[#241d16]">
+              請點選左側地誌或輸入自由地名
+            </h2>
+            <p id="active-meta" class="text-xs text-[#665849] mt-0.5">
+              地圖將自動定位座標並同步生成歷史導覽故事
+            </p>
           </div>
           <div id="action-buttons" class="flex items-center gap-2 hidden">
             <a id="btn-directions" href="#" target="_blank" rel="noopener"
-              class="text-xs bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg font-medium transition">
+              class="text-xs bg-[#2f5d46] hover:bg-[#254a38] text-[#f7f4ec] px-3 py-1.5 rounded-lg font-medium transition">
               Google Maps 路線規劃
             </a>
             <a id="btn-streetview" href="#" target="_blank" rel="noopener"
-              class="text-xs bg-sky-600 hover:bg-sky-500 text-white px-3 py-1.5 rounded-lg font-medium transition">
+              class="text-xs bg-[#355872] hover:bg-[#29455a] text-[#f7f4ec] px-3 py-1.5 rounded-lg font-medium transition">
               街景探索
             </a>
           </div>
         </div>
-        <div id="map-container" class="border border-slate-200 bg-slate-100"></div>
+        <div id="map-container" class="border border-[#d6c7ae] bg-[#ece4d4]"></div>
       </div>
 
       <!-- AI Story Card -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex-1 flex flex-col">
-        <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+      <div class="hist-card rounded-xl p-5 flex-1 flex flex-col">
+        <div class="flex items-center justify-between mb-3 pb-2 border-b border-[#e4d8c3]">
           <div class="flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
-            <h3 class="font-bold text-slate-800">Groq AI 深度歷史導覽</h3>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#8c3b2b]"></span>
+            <h3 class="font-serif-hist font-bold text-base text-[#241d16]">歷史導覽卷宗</h3>
           </div>
-          <span id="ai-status" class="text-xs text-slate-500">待命中</span>
+          <span id="ai-status" class="text-xs text-[#665849]">待命中</span>
         </div>
-        <div id="story-content" class="story-box text-sm leading-7 text-slate-700 whitespace-pre-line overflow-y-auto max-h-[280px] pr-1">
-點選左側任一歷史景點後，系統將同步：
-1. 移動地圖至該景點經緯度座標並加上標記。
-2. 非同步呼叫 Groq API 生成深度歷史背景與故事。
+        <div id="story-content" class="story-box font-serif-hist text-sm md:text-[15px] leading-8 text-[#2c231a] whitespace-pre-line overflow-y-auto max-h-[290px] pr-1">
+點選左側任一收錄景點，或在上方「自由查詢台灣地名」輸入任意台灣地名：
+1. 系統將查詢經緯度並將地圖標記移至該處。
+2. 同步生成歷史脈絡、關鍵故事與文化看點。
         </div>
       </div>
     </section>
   </main>
 
   <!-- Settings Modal -->
-  <div id="settings-modal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-[9999] p-4">
-    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-lg font-bold text-slate-900">API 金鑰設定</h3>
-        <button id="close-settings" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+  <div id="settings-modal" class="fixed inset-0 bg-[#1e1711]/60 hidden items-center justify-center z-[9999] p-4">
+    <div class="hist-card rounded-2xl max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-[#e4d8c3] pb-2.5">
+        <h3 class="font-serif-hist text-lg font-bold text-[#241d16]">API 金鑰與模型設定</h3>
+        <button id="close-settings" class="text-[#665849] hover:text-[#241d16] text-xl leading-none">&times;</button>
       </div>
-      <p class="text-xs text-slate-500 leading-relaxed">
-        金鑰僅儲存在您的瀏覽器 <code class="bg-slate-100 px-1 rounded">localStorage</code> 中，不會上傳至任何第三方伺服器。若未填寫，系統會使用內建展示地圖（Leaflet）與模擬導覽文字。
+      <p class="text-xs text-[#665849] leading-relaxed">
+        金鑰僅儲存在您的瀏覽器 <code class="bg-[#efe6d5] px-1 rounded">localStorage</code> 中。未填寫 Groq Key 時使用展示導覽文字；未填寫 Google Maps Key 時使用 Leaflet 地圖與 OpenStreetMap 地名查詢。
       </p>
       <div class="space-y-3">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Groq API Key（選填）</label>
+          <label class="block text-xs font-bold text-[#4a3b2c] mb-1">Groq API Key（選填）</label>
           <input id="groq-key-input" type="password" placeholder="gsk_..."
-            class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            class="w-full px-3 py-2 text-sm rounded-lg bg-[#fffdf9] border border-[#cbb99c] focus:outline-none focus:ring-2 focus:ring-[#8c3b2b]" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Google Maps JavaScript API Key（選填）</label>
+          <label class="block text-xs font-bold text-[#4a3b2c] mb-1">Google Maps JavaScript API Key（選填）</label>
           <input id="gmaps-key-input" type="password" placeholder="AIza..."
-            class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            class="w-full px-3 py-2 text-sm rounded-lg bg-[#fffdf9] border border-[#cbb99c] focus:outline-none focus:ring-2 focus:ring-[#8c3b2b]" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Groq 模型代號</label>
+          <label class="block text-xs font-bold text-[#4a3b2c] mb-1">Groq 模型代號</label>
           <input id="groq-model-input" type="text" placeholder="openai/gpt-oss-120b"
-            class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            class="w-full px-3 py-2 text-sm rounded-lg bg-[#fffdf9] border border-[#cbb99c] focus:outline-none focus:ring-2 focus:ring-[#8c3b2b]" />
         </div>
       </div>
       <div class="flex justify-end gap-2 pt-2">
-        <button id="clear-settings" class="text-xs px-3 py-2 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50">清除金鑰</button>
-        <button id="save-settings" class="text-xs px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium">儲存並套用</button>
+        <button id="clear-settings" class="text-xs px-3 py-2 rounded-lg border border-[#cbb99c] text-[#5c4b3b] hover:bg-[#efe6d5]">清除金鑰</button>
+        <button id="save-settings" class="text-xs px-4 py-2 rounded-lg bg-[#8c3b2b] hover:bg-[#732f21] text-[#fdf8ee] font-medium">儲存並套用</button>
       </div>
     </div>
   </div>
@@ -144,13 +206,13 @@
       const hasGmaps = !!getGmapsKey();
       if (hasGroq && hasGmaps) {
         badge.textContent = "目前：Groq + Google Maps 完整模式";
-        badge.className = "text-xs px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40";
+        badge.className = "text-xs px-3 py-1 rounded-full bg-emerald-900/40 text-emerald-200 border border-emerald-400/40";
       } else if (hasGroq) {
         badge.textContent = "目前：Groq 正式 AI + 展示地圖";
-        badge.className = "text-xs px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40";
+        badge.className = "text-xs px-3 py-1 rounded-full bg-amber-800/40 text-amber-200 border border-amber-400/40";
       } else {
         badge.textContent = "目前：展示模式（可設定 API Key）";
-        badge.className = "text-xs px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40";
+        badge.className = "text-xs px-3 py-1 rounded-full bg-[#9a6b26]/25 text-[#f0d29c] border border-[#c58b32]/50";
       }
     }
 
@@ -240,23 +302,78 @@
       }, 15);
     }
 
+    async function geocodePlace(queryText) {
+      const q = queryText.trim();
+      const gKey = getGmapsKey();
+
+      if (useGoogleMaps && gKey && window.google?.maps?.Geocoder) {
+        try {
+          const geocoder = new google.maps.Geocoder();
+          const result = await new Promise((resolve, reject) => {
+            geocoder.geocode({ address: `${q} 台灣`, region: "TW" }, (res, status) => {
+              if (status === "OK" && res && res[0]) resolve(res[0]);
+              else reject(new Error(status));
+            });
+          });
+          const loc = result.geometry.location;
+          const parts = (result.formatted_address || "").split(/[市縣]/);
+          const cityGuess = parts.length > 1 ? `${parts[0].replace(/^台灣/, "")}市/縣` : "臺灣";
+          return {
+            name: q,
+            city: cityGuess,
+            period: "自由考據",
+            year: "歷史地名",
+            lat: Number(loc.lat().toFixed(6)),
+            lng: Number(loc.lng().toFixed(6)),
+            short_desc: `透過 Google 地圖地理編碼查詢之地點：${result.formatted_address || q}`
+          };
+        } catch (_) {
+          // 退回 Nominatim
+        }
+      }
+
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=tw&accept-language=zh-TW&q=${encodeURIComponent(q)}`;
+      const resp = await fetch(url, {
+        headers: { "Accept": "application/json" }
+      });
+      if (!resp.ok) {
+        throw new Error(`地名查詢失敗（HTTP ${resp.status}）`);
+      }
+      const list = await resp.json();
+      if (!Array.isArray(list) || list.length === 0) {
+        throw new Error(`找不到「${q}」的地理座標，請嘗試加上縣市名稱（例如：臺南孔廟、大溪老街）。`);
+      }
+      const top = list[0];
+      const displayParts = (top.display_name || "").split(",").map(s => s.trim());
+      const cityMatch = (top.display_name || "").match(/([\u4e00-\u9fa5]{2,3}[市縣])/);
+      return {
+        name: q,
+        city: cityMatch ? cityMatch[1] : (displayParts[1] || "臺灣"),
+        period: "自由考據",
+        year: "歷史地名",
+        lat: Number(parseFloat(top.lat).toFixed(6)),
+        lng: Number(parseFloat(top.lon).toFixed(6)),
+        short_desc: `地名考據位置：${top.display_name || q}`
+      };
+    }
+
     async function fetchGroqStory(item) {
       const statusEl = document.getElementById("ai-status");
       const key = getGroqKey();
       const model = getGroqModel();
 
       if (!key) {
-        statusEl.textContent = "模擬 AI 導覽完成（尚未填入 Groq Key）";
-        const demoText = `【${item.name}】｜${item.city} · ${item.period}（約 ${item.year} 年）\n\n` +
-          `▍歷史脈絡\n${item.short_desc}\n\n` +
-          `▍深度導覽故事（展示模式）\n這座位於${item.city}的歷史地標，見證了台灣從${item.period}以來的關鍵轉折。站在座標（${item.lat.toFixed(4)}, ${item.lng.toFixed(4)}）的現址，仍能從建築細節與周遭街廓感受到時代留下的印記。\n\n` +
-          `提示：點擊右上角「API 設定」填入您的 Groq API Key，即可即時呼叫 ${model} 生成專屬的完整深度導覽！`;
+        statusEl.textContent = "展示導覽（尚未填入 Groq Key）";
+        const demoText = `【${item.name}】｜${item.city} · ${item.period}（${item.year}）\n\n` +
+          `▍地誌簡介\n${item.short_desc}\n\n` +
+          `▍歷史導覽札記（展示模式）\n位於${item.city}的「${item.name}」，座標約在（${item.lat.toFixed(4)}, ${item.lng.toFixed(4)}）。台灣各地聚落、街廓與古蹟往往承載著不同時代的移民拓墾、商貿往來與建築工藝。\n\n` +
+          `提示：點擊右上角「印信／API 設定」填入 Groq API Key，即可即時呼叫 ${model} 生成完整歷史導覽！`;
         typewriterRender(demoText);
         return;
       }
 
-      statusEl.textContent = `正在呼叫 Groq API（${model}）生成中...`;
-      document.getElementById("story-content").textContent = "思考與撰寫歷史導覽中，請稍候...";
+      statusEl.textContent = `正在呼叫 Groq（${model}）撰寫導覽中...`;
+      document.getElementById("story-content").textContent = "正在翻閱史料與撰寫導覽，請稍候...";
 
       try {
         const resp = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -270,11 +387,11 @@
             messages: [
               {
                 role: "system",
-                content: "你是一位專業且生動的台灣歷史文化導覽員，請使用繁體中文回答，內容兼具歷史正確性與故事性，條理分明（包含：歷史背景、關鍵故事與人物、建築或文化看點）。"
+                content: "你是一位專業、溫潤且具歷史考據素養的台灣文史導覽員，請使用繁體中文回答，條理分明（包含：歷史背景、關鍵故事或人物、建築或地方文化看點）。若為年代或史料尚待考據之地點，請誠實說明脈絡，勿捏造確切年份。"
               },
               {
                 role: "user",
-                content: `請詳細介紹位於${item.city}的「${item.name}」（${item.period}，${item.year}年）的歷史背景、精彩故事與參觀重點。`
+                content: `請詳細介紹位於${item.city}的「${item.name}」（${item.period}，${item.year}，座標 ${item.lat}, ${item.lng}）的歷史背景、精彩故事與參觀重點。`
               }
             ],
             temperature: 0.7,
@@ -287,7 +404,7 @@
         }
         const data = await resp.json();
         const story = data.choices?.[0]?.message?.content || "未取得內容";
-        statusEl.textContent = `Groq AI 生成完成（${model}）`;
+        statusEl.textContent = `導覽完成（${model}）`;
         typewriterRender(story);
       } catch (err) {
         statusEl.textContent = "API 呼叫失敗";
@@ -298,7 +415,7 @@
     function selectLandmark(item) {
       currentLandmark = item;
       document.getElementById("active-title").textContent = item.name;
-      document.getElementById("active-meta").textContent = `${item.city} · ${item.period}（${item.year}年） · 座標：${item.lat}, ${item.lng}`;
+      document.getElementById("active-meta").textContent = `${item.city} · ${item.period}（${item.year}） · 座標：${item.lat}, ${item.lng}`;
 
       const btnDir = document.getElementById("btn-directions");
       const btnSv = document.getElementById("btn-streetview");
@@ -322,24 +439,54 @@
 
       listEl.innerHTML = "";
       if (filtered.length === 0) {
-        listEl.innerHTML = `<div class="p-4 text-center text-sm text-slate-400">找不到符合「${filterText}」的景點</div>`;
+        listEl.innerHTML = `<div class="p-4 text-center text-sm text-[#786550]">名錄中找不到符合「${filterText}」的景點，可試試上方「自由查詢台灣地名」</div>`;
         return;
       }
 
       filtered.forEach(item => {
         const active = currentLandmark && currentLandmark.id === item.id;
         const btn = document.createElement("button");
-        btn.className = `w-full text-left p-3 rounded-lg transition ${active ? "bg-indigo-50 border border-indigo-200" : "hover:bg-slate-50 border border-transparent"}`;
+        btn.className = `w-full text-left p-3 rounded-lg transition ${active ? "bg-[#f3e6cf] border border-[#b98b44]" : "hover:bg-[#f6efe2] border border-transparent"}`;
         btn.innerHTML = `
           <div class="flex items-center justify-between gap-2">
-            <span class="font-bold text-sm text-slate-800">${item.name}</span>
-            <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 shrink-0">${item.period}</span>
+            <span class="font-serif-hist font-bold text-sm text-[#241d16]">${item.name}</span>
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-[#e9dcc4] text-[#5a4630] shrink-0">${item.period}</span>
           </div>
-          <p class="text-xs text-slate-500 mt-1">${item.city} · ${item.year}</p>
+          <p class="text-xs text-[#665849] mt-1">${item.city} · ${item.year}</p>
         `;
         btn.onclick = () => selectLandmark(item);
         listEl.appendChild(btn);
       });
+    }
+
+    async function handleCustomQuery() {
+      const input = document.getElementById("custom-place-input");
+      const status = document.getElementById("custom-query-status");
+      const q = input.value.trim();
+      if (!q) {
+        status.textContent = "請先輸入想查詢的台灣地名或歷史景點。";
+        return;
+      }
+
+      status.textContent = `正在考據「${q}」的地理座標...`;
+      try {
+        const found = await geocodePlace(q);
+        const existingIndex = landmarks.findIndex(x => x.name === found.name && Math.abs(x.lat - found.lat) < 0.002 && Math.abs(x.lng - found.lng) < 0.002);
+        let targetItem;
+        if (existingIndex >= 0) {
+          targetItem = landmarks[existingIndex];
+        } else {
+          targetItem = {
+            id: `custom_${Date.now()}`,
+            ...found
+          };
+          landmarks.unshift(targetItem);
+        }
+        status.textContent = `已定位至 ${targetItem.city}（${targetItem.lat}, ${targetItem.lng}），並已加入本次清單。`;
+        selectLandmark(targetItem);
+      } catch (err) {
+        status.textContent = err.message || "地名查詢失敗。";
+      }
     }
 
     // Modal handlers
@@ -382,6 +529,10 @@
     };
 
     document.getElementById("search-input").addEventListener("input", (e) => renderList(e.target.value));
+    document.getElementById("btn-custom-query").addEventListener("click", handleCustomQuery);
+    document.getElementById("custom-place-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") handleCustomQuery();
+    });
 
     // Boot
     (async function boot() {
