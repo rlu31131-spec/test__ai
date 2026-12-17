@@ -302,6 +302,38 @@
       }, 15);
     }
 
+    function scoreNominatimCandidate(item, queryText) {
+      const q = queryText.trim().toLowerCase();
+      const name = (item.name || "").toLowerCase();
+      const display = (item.display_name || "").toLowerCase();
+      const category = (item.category || "").toLowerCase();
+      const type = (item.type || "").toLowerCase();
+      let score = Number(item.importance || 0) * 10;
+
+      if (name === q) score += 12;
+      else if (name.includes(q)) score += 6;
+      else if (display.includes(q)) score += 2;
+
+      if (["historic", "tourism", "place", "amenity"].includes(category)) score += 4;
+      if (["attraction", "monument", "castle", "fort", "memorial", "temple", "shrine", "museum", "ruins", "suburb", "neighbourhood", "quarter", "town", "village", "city"].includes(type)) {
+        score += 3;
+      }
+      if (category === "highway" || ["bus_stop", "parking", "convenience", "restaurant", "cafe", "fast_food"].includes(type)) {
+        score -= 6;
+      }
+      return score;
+    }
+
+    function extractTaiwanCity(item) {
+      const addr = item.address || {};
+      const rawCity = addr.city || addr.county || addr.state || "";
+      if (rawCity) {
+        return rawCity.replace("台灣省", "").replace("臺灣省", "").trim();
+      }
+      const match = (item.display_name || "").match(/([\u4e00-\u9fa5]{2,3}[市縣])/);
+      return match ? match[1] : "臺灣";
+    }
+
     async function geocodePlace(queryText) {
       const q = queryText.trim();
       const gKey = getGmapsKey();
@@ -332,27 +364,42 @@
         }
       }
 
-      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=tw&accept-language=zh-TW&q=${encodeURIComponent(q)}`;
-      const resp = await fetch(url, {
-        headers: { "Accept": "application/json" }
-      });
-      if (!resp.ok) {
-        throw new Error(`地名查詢失敗（HTTP ${resp.status}）`);
+      // 台灣本島與離島大致邊界框（viewbox），降低外國或偏離地點干擾
+      const viewbox = "118.0,21.8,122.2,25.4";
+      const searchQueries = [`${q} 台灣`, q];
+      let candidates = [];
+
+      for (const sq of searchQueries) {
+        const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=6&countrycodes=tw&viewbox=${viewbox}&accept-language=zh-TW&q=${encodeURIComponent(sq)}`;
+        const resp = await fetch(url, { headers: { "Accept": "application/json" } });
+        if (!resp.ok) continue;
+        const list = await resp.json();
+        if (Array.isArray(list) && list.length > 0) {
+          candidates = list;
+          break;
+        }
       }
-      const list = await resp.json();
-      if (!Array.isArray(list) || list.length === 0) {
-        throw new Error(`找不到「${q}」的地理座標，請嘗試加上縣市名稱（例如：臺南孔廟、大溪老街）。`);
+
+      if (!candidates.length) {
+        throw new Error(`找不到「${q}」的地理座標，建議加上縣市名稱（例如：臺南孔廟、新竹湖口老街）。`);
       }
-      const top = list[0];
-      const displayParts = (top.display_name || "").split(",").map(s => s.trim());
-      const cityMatch = (top.display_name || "").match(/([\u4e00-\u9fa5]{2,3}[市縣])/);
+
+      candidates.sort((a, b) => scoreNominatimCandidate(b, q) - scoreNominatimCandidate(a, q));
+      const top = candidates[0];
+      const city = extractTaiwanCity(top);
+      const lat = Number(parseFloat(top.lat).toFixed(6));
+      const lng = Number(parseFloat(top.lon).toFixed(6));
+      if (lat < 21.5 || lat > 26.5 || lng < 118.0 || lng > 122.5) {
+        throw new Error(`查到的座標（${lat}, ${lng}）不在臺灣範圍內，請加上縣市名稱重新查詢。`);
+      }
+
       return {
         name: q,
-        city: cityMatch ? cityMatch[1] : (displayParts[1] || "臺灣"),
+        city,
         period: "自由考據",
         year: "歷史地名",
-        lat: Number(parseFloat(top.lat).toFixed(6)),
-        lng: Number(parseFloat(top.lon).toFixed(6)),
+        lat,
+        lng,
         short_desc: `地名考據位置：${top.display_name || q}`
       };
     }
